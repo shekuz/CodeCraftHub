@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeCraftHub — Course Management Dashboard</title>
+<meta name="description" content="CodeCraftHub is a course management dashboard for creating, editing, filtering, and publishing courses. Powered by a lightweight JSON-backed REST API.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f172a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CodeCraftHub — Course Management Dashboard">
+<meta property="og:description" content="Create, edit, filter, and publish courses from a clean, responsive dashboard.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='bold' fill='white'%3EC%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-soft: #1e293b;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --primary-soft: #eef2ff;
+    --success: #16a34a;
+    --success-soft: #dcfce7;
+    --warning: #d97706;
+    --warning-soft: #fef3c7;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --info: #0284c7;
+    --info-soft: #e0f2fe;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 4px 14px rgba(15, 23, 42, .06);
+    --shadow-lg: 0 10px 40px rgba(15, 23, 42, .25);
+    --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--surface-alt);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* ---------- Header ---------- */
+  .app-header {
+    background: var(--bg);
+    color: #fff;
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: .2px;
+    white-space: nowrap;
+  }
+  .brand-mark { width: 30px; height: 30px; display: block; }
+  .main-nav { display: flex; gap: .25rem; flex: 1; }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: #cbd5e1;
+    font: inherit;
+    font-size: .92rem;
+    padding: .5rem .9rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .nav-btn[aria-current="page"] { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    padding: .55rem 1rem;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-ghost { background: transparent; color: inherit; border-color: var(--border); }
+  .btn-ghost:hover { background: var(--surface-alt); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-sm { padding: .3rem .65rem; font-size: .82rem; }
+  .btn-icon {
+    background: none; border: none; cursor: pointer;
+    padding: .35rem .5rem; border-radius: var(--radius-sm);
+    color: var(--text-muted); font-size: 1rem; line-height: 1;
+  }
+  .btn-icon:hover { background: var(--surface-alt); color: var(--text); }
+  .btn-icon.danger:hover { color: var(--danger); background: var(--danger-soft); }
+
+  /* ---------- Layout ---------- */
+  .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  .view[hidden] { display: none; }
+  .view-title { font-size: 1.5rem; margin: 0 0 .25rem; }
+  .view-sub { color: var(--text-muted); margin: 0 0 1.5rem; font-size: .95rem; }
+
+  /* ---------- Stat cards ---------- */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: .82rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat-value { font-size: 1.9rem; font-weight: 700; margin-top: .15rem; }
+  .stat-hint { font-size: .8rem; color: var(--text-muted); }
+
+  /* ---------- Filter bar ---------- */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1rem;
+  }
+  .field { display: flex; flex-direction: column; gap: .3rem; }
+  .field label { font-size: .82rem; font-weight: 600; color: var(--text-muted); }
+  .field.grow { flex: 1 1 220px; }
+  .field input, .field select, .field textarea {
+    font: inherit;
+    padding: .55rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--text);
+    width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+    border-color: var(--primary);
+  }
+  .field input[aria-invalid="true"], .field textarea[aria-invalid="true"], .field select[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  .field textarea { resize: vertical; min-height: 90px; }
+  .field-error {
+    color: var(--danger);
+    font-size: .8rem;
+    margin: .15rem 0 0;
+    min-height: 1em;
+  }
+  .field-hint { color: var(--text-muted); font-size: .78rem; }
+
+  /* ---------- Table ---------- */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 760px; }
+  thead th {
+    text-align: left;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--text-muted);
+    padding: .8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+    white-space: nowrap;
+  }
+  tbody td { padding: .85rem 1rem; border-bottom: 1px solid var(--border); font-size: .9rem; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafbfd; }
+  .course-title-btn {
+    background: none; border: none; padding: 0; font: inherit; font-weight: 600;
+    color: var(--primary); cursor: pointer; text-align: left;
+  }
+  .course-title-btn:hover { text-decoration: underline; }
+  .course-sub { color: var(--text-muted); font-size: .8rem; }
+  .badge {
+    display: inline-block;
+    padding: .18rem .6rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-beginner { background: var(--success-soft); color: #15803d; }
+  .badge-intermediate { background: var(--warning-soft); color: #b45309; }
+  .badge-advanced { background: var(--danger-soft); color: #b91c1c; }
+  .badge-draft { background: var(--info-soft); color: #0369a1; }
+  .badge-published { background: var(--success-soft); color: #15803d; }
+  .badge-archived { background: #e2e8f0; color: #475569; }
+  .row-actions { display: flex; gap: .25rem; justify-content: flex-end; }
+  .price { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  /* ---------- States ---------- */
+  .state-block {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .state-block .state-icon { font-size: 2.4rem; margin-bottom: .6rem; }
+  .state-block h3 { color: var(--text); margin: 0 0 .35rem; font-size: 1.05rem; }
+  .state-block p { margin: 0 0 1rem; font-size: .9rem; }
+  .skeleton-row td { padding: .9rem 1rem; }
+  .skeleton {
+    height: 14px; border-radius: 4px;
+    background: linear-gradient(90deg, #eef2f7 25%, #e2e8f0 50%, #eef2f7 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+  }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .error-banner {
+    background: var(--danger-soft);
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: var(--radius);
+    padding: .9rem 1.1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  /* ---------- Modals ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, .55);
+    display: grid; place-items: center;
+    padding: 1rem;
+    z-index: 100;
+  }
+  .modal-overlay[hidden] { display: none; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    max-width: 640px;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: 1.5rem;
+  }
+  .modal-sm { max-width: 420px; }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .modal-header h2 { margin: 0; font-size: 1.2rem; }
+  .modal-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .9rem 1rem;
+  }
+  .modal-form-grid .span-2 { grid-column: 1 / -1; }
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: .6rem;
+    margin-top: 1.4rem;
+  }
+  .detail-list { display: grid; gap: .7rem; }
+  .detail-row { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: .55rem; }
+  .detail-row dt { color: var(--text-muted); font-size: .85rem; }
+  .detail-row dd { margin: 0; font-weight: 600; text-align: right; }
+
+  /* ---------- Toasts ---------- */
+  .toast-region {
+    position: fixed;
+    bottom: 1.25rem; right: 1.25rem;
+    display: flex; flex-direction: column; gap: .6rem;
+    z-index: 200;
+    max-width: min(92vw, 380px);
+  }
+  .toast {
+    background: var(--bg);
+    color: #fff;
+    border-radius: var(--radius-sm);
+    padding: .75rem 1rem;
+    font-size: .9rem;
+    box-shadow: var(--shadow-lg);
+    display: flex; align-items: flex-start; gap: .6rem;
+    animation: toast-in .2s ease-out;
+  }
+  .toast.success { border-left: 4px solid var(--success); }
+  .toast.error { border-left: 4px solid var(--danger); }
+  @keyframes toast-in { from { transform: translateY(8px); opacity: 0; } }
+
+  /* ---------- Accessibility helpers ---------- */
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 300;
+    background: var(--primary);
+    color: #fff;
+    padding: .6rem 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 0 0 var(--radius-sm) 0;
+  }
+  .skip-link:focus { left: 0; }
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .icon { width: 1em; height: 1em; vertical-align: -0.125em; flex: none; }
+  .state-icon .icon { width: 2.4rem; height: 2.4rem; }
+
+  /* ---------- Focus & motion ---------- */
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .modal-form-grid { grid-template-columns: 1fr; }
+    .modal-form-grid .span-2 { grid-column: auto; }
+  }
+  @media (max-width: 720px) {
+    .app-header { flex-wrap: wrap; height: auto; padding: .7rem 1rem; gap: .5rem 1rem; }
+    .main-nav { order: 3; width: 100%; }
+    .hide-sm { display: none; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .filter-bar .field.grow { flex-basis: 100%; }
+    .container { padding: 1rem .9rem 4rem; }
+    table { min-width: 640px; }
+  }
+  @media (max-width: 460px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .btn .btn-label { display: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header class="app-header">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" role="img" aria-label="CodeCraftHub logo">
+      <defs>
+        <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#4f46e5"/>
+          <stop offset="1" stop-color="#7c3aed"/>
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="8" fill="url(#brand-grad)"/>
+      <text x="16" y="22.5" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="17" font-weight="700" fill="#fff">C</text>
+    </svg>
+    CodeCraftHub
+  </div>
+  <nav class="main-nav" aria-label="Primary">
+    <button class="nav-btn" type="button" data-view="dashboard" aria-current="page">Dashboard</button>
+    <button class="nav-btn" type="button" data-view="courses">Courses</button>
+  </nav>
+  <button class="btn btn-primary" id="btn-add-course" type="button">
+    <span aria-hidden="true">+</span><span class="btn-label">Add Course</span>
+  </button>
+</header>
+
+<main class="container" id="main-content" tabindex="-1">
+
+  <!-- ============ DASHBOARD VIEW ============ -->
+  <section id="view-dashboard" class="view" aria-labelledby="dashboard-title">
+    <h1 class="view-title" id="dashboard-title">Dashboard</h1>
+    <p class="view-sub">Overview of your course catalog.</p>
+
+    <div class="stats-grid" id="stats-grid" aria-label="Course statistics">
+      <div class="stat-card"><div class="stat-label">Total Courses</div><div class="stat-value" id="stat-total">—</div><div class="stat-hint">in catalog</div></div>
+      <div class="stat-card"><div class="stat-label">Published</div><div class="stat-value" id="stat-published">—</div><div class="stat-hint">live courses</div></div>
+      <div class="stat-card"><div class="stat-label">Drafts</div><div class="stat-value" id="stat-drafts">—</div><div class="stat-hint">unpublished</div></div>
+      <div class="stat-card"><div class="stat-label">Avg. Price</div><div class="stat-value" id="stat-avg-price">—</div><div class="stat-hint">across all courses</div></div>
+    </div>
+
+    <div class="table-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:.9rem 1rem;border-bottom:1px solid var(--border);">
+        <h2 style="margin:0;font-size:1rem;">Recent Courses</h2>
+        <button class="btn btn-ghost btn-sm" id="btn-view-all">View all</button>
+      </div>
+      <div class="table-wrap" id="recent-wrap">
+        <table>
+          <caption class="sr-only">Five most recently created courses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Course</th>
+              <th scope="col" class="hide-sm">Instructor</th>
+              <th scope="col" class="hide-sm">Level</th>
+              <th scope="col">Price</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="recent-tbody"></tbody>
+        </table>
+      </div>
+      <div id="recent-state"></div>
+    </div>
+  </section>
+
+  <!-- ============ COURSES VIEW ============ -->
+  <section id="view-courses" class="view" hidden aria-labelledby="courses-title">
+    <h1 class="view-title" id="courses-title">Courses</h1>
+    <p class="view-sub">Manage your full course catalog.</p>
+
+    <div id="courses-error-slot"></div>
+
+    <div class="filter-bar" role="search" aria-label="Course filters">
+      <div class="field grow">
+        <label for="filter-search">Search</label>
+        <input type="search" id="filter-search" name="search" placeholder="Title, instructor, or description…" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="filter-category">Category</label>
+        <select id="filter-category" name="category"><option value="">All categories</option></select>
+      </div>
+      <div class="field">
+        <label for="filter-level">Difficulty</label>
+        <select id="filter-level" name="level">
+          <option value="">All levels</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-status">Status</label>
+        <select id="filter-status" name="status">
+          <option value="">All statuses</option>
+          <option value="Draft">Draft</option>
+          <option value="Published">Published</option>
+          <option value="Archived">Archived</option>
+        </select>
+      </div>
+      <div class="field">
+        <button class="btn btn-ghost" id="btn-clear-filters" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-wrap" id="courses-wrap">
+        <table>
+          <caption class="sr-only">All courses in the catalog</caption>
+          <thead>
+            <tr>
+              <th scope="col">Course</th>
+              <th scope="col" class="hide-sm">Instructor</th>
+              <th scope="col" class="hide-sm">Category</th>
+              <th scope="col" class="hide-sm">Level</th>
+              <th scope="col" class="hide-sm">Duration</th>
+              <th scope="col">Price</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="courses-tbody"></tbody>
+        </table>
+      </div>
+      <div id="courses-state"></div>
+    </div>
+    <p class="field-hint" id="result-count" style="margin-top:.6rem;" aria-live="polite" aria-atomic="true"></p>
+  </section>
+
+</main>
+
+<!-- ============ COURSE FORM MODAL ============ -->
+<div class="modal-overlay" id="course-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+    <div class="modal-header">
+      <h2 id="course-modal-title">Add Course</h2>
+      <button class="btn-icon" data-close-modal aria-label="Close dialog">✕</button>
+    </div>
+    <form id="course-form" novalidate>
+      <div class="modal-form-grid">
+        <div class="field span-2">
+          <label for="f-title">Title *</label>
+          <input type="text" id="f-title" name="title" maxlength="200" required aria-required="true" aria-describedby="err-title" autocomplete="off">
+          <p class="field-error" id="err-title"></p>
+        </div>
+        <div class="field span-2">
+          <label for="f-description">Description *</label>
+          <textarea id="f-description" name="description" maxlength="2000" required aria-required="true" aria-describedby="err-description"></textarea>
+          <p class="field-error" id="err-description"></p>
+        </div>
+        <div class="field">
+          <label for="f-instructor">Instructor *</label>
+          <input type="text" id="f-instructor" name="instructor" maxlength="120" required aria-required="true" aria-describedby="err-instructor" autocomplete="off">
+          <p class="field-error" id="err-instructor"></p>
+        </div>
+        <div class="field">
+          <label for="f-category">Category *</label>
+          <input type="text" id="f-category" name="category" maxlength="80" required aria-required="true" aria-describedby="err-category" list="category-suggestions" autocomplete="off">
+          <datalist id="category-suggestions"></datalist>
+          <p class="field-error" id="err-category"></p>
+        </div>
+        <div class="field">
+          <label for="f-level">Difficulty *</label>
+          <select id="f-level" name="level" required aria-required="true" aria-describedby="err-level">
+            <option value="">Select…</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+          <p class="field-error" id="err-level"></p>
+        </div>
+        <div class="field">
+          <label for="f-status">Status *</label>
+          <select id="f-status" name="status" required aria-required="true" aria-describedby="err-status">
+            <option value="">Select…</option>
+            <option value="Draft">Draft</option>
+            <option value="Published">Published</option>
+            <option value="Archived">Archived</option>
+          </select>
+          <p class="field-error" id="err-status"></p>
+        </div>
+        <div class="field">
+          <label for="f-duration">Duration *</label>
+          <input type="text" id="f-duration" name="duration" placeholder="e.g. 6 weeks" maxlength="60" required aria-required="true" aria-describedby="err-duration" autocomplete="off">
+          <p class="field-error" id="err-duration"></p>
+        </div>
+        <div class="field">
+          <label for="f-price">Price (USD) *</label>
+          <input type="number" id="f-price" name="price" min="0" step="0.01" inputmode="decimal" required aria-required="true" aria-describedby="err-price">
+          <p class="field-error" id="err-price"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="course-submit">Create Course</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ DETAIL MODAL ============ -->
+<div class="modal-overlay" id="detail-modal" hidden>
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+    <div class="modal-header">
+      <h2 id="detail-modal-title">Course Details</h2>
+      <button class="btn-icon" data-close-modal aria-label="Close dialog">✕</button>
+    </div>
+    <dl class="detail-list" id="detail-list"></dl>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" data-close-modal>Close</button>
+      <button type="button" class="btn btn-primary" id="detail-edit-btn">Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DELETE CONFIRM MODAL ============ -->
+<div class="modal-overlay" id="delete-modal" hidden>
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" aria-describedby="delete-message">
+    <div class="modal-header">
+      <h2 id="delete-modal-title">Delete Course</h2>
+      <button class="btn-icon" data-close-modal aria-label="Close dialog">✕</button>
+    </div>
+    <p id="delete-message" style="margin:0 0 1.2rem;">"></p>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="button" class="btn btn-danger" id="delete-confirm-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+<noscript><p style="padding:1rem;text-align:center">CodeCraftHub requires JavaScript to manage courses.</p></noscript>
+
+<script type="module">
+'use strict';
+
+/* ================================================================
+   1. CONFIG
+   ================================================================ */
+const DEFAULT_API_BASE = 'http://localhost:4000';
+
+function resolveApiBase() {
+  const params = new URLSearchParams(window.location.search);
+  const fromQuery = params.get('api');
+  if (fromQuery) return fromQuery.replace(/\/+$/, '');
+  const stored = window.localStorage.getItem('codecrafthub.apiBase');
+  if (stored) return stored.replace(/\/+$/, '');
+  return DEFAULT_API_BASE;
+}
+const API_BASE = resolveApiBase();
+const COURSES_URL = `${API_BASE}/api/courses`;
+
+/* ================================================================
+   2. HELPERS — safe DOM construction (no innerHTML with data)
+   ================================================================ */
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key === 'text') node.textContent = value;
+    else if (key.startsWith('on') && typeof value === 'function') {
+      node.addEventListener(key.slice(2).toLowerCase(), value);
+    } else if (key === 'dataset') {
+      Object.assign(node.dataset, value);
+    } else {
+      node.setAttribute(key, value === true ? '' : String(value));
+    }
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child.nodeType ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+function formatPrice(price) {
+  return typeof price === 'number' && Number.isFinite(price) ? money.format(price) : '—';
+}
+function formatDate(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+const LEVEL_BADGE = {
+  Beginner: 'badge badge-beginner',
+  Intermediate: 'badge badge-intermediate',
+  Advanced: 'badge badge-advanced'
+};
+const STATUS_BADGE = {
+  Draft: 'badge badge-draft',
+  Published: 'badge badge-published',
+  Archived: 'badge badge-archived'
+};
+function badge(className, label) {
+  return el('span', { class: className, text: label });
+}
+
+/* Inline SVG icons — static markup only, parsed once and cloned.
+   Stroke-style 24x24 icons; no external assets or dependencies. */
+const ICONS = {
+  edit: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
+  delete: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  book: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  search: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+  alert: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+};
+const iconCache = {};
+function icon(name) {
+  if (!iconCache[name]) {
+    iconCache[name] = new DOMParser()
+      .parseFromString(ICONS[name], 'image/svg+xml')
+      .documentElement;
+  }
+  const node = iconCache[name].cloneNode(true);
+  node.setAttribute('class', 'icon');
+  node.setAttribute('aria-hidden', 'true');
+  node.setAttribute('focusable', 'false');
+  return node;
+}
+
+/* ================================================================
+   3. API CLIENT — Fetch wrapper for the verified backend contract
+   ================================================================ */
+class ApiError extends Error {
+  constructor(message, { status = 0, errors = null, network = false } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.errors = errors;
+    this.network = network;
+  }
+}
+
+async function request(method, path, body) {
+  let response;
+  try {
+    response = await fetch(`${COURSES_URL}${path}`, {
+      method,
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+  } catch {
+    throw new ApiError(
+      `Cannot reach the CodeCraftHub API at ${API_BASE}. ` +
+      'Make sure the backend is running (npm start in backend/) and that its CORS_ORIGIN includes this page\'s origin.',
+      { network: true }
+    );
+  }
+
+  // DELETE returns 204 with no body — handle before parsing.
+  if (response.status === 204) return null;
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiError('The server returned an unreadable response.', { status: response.status });
+  }
+
+  if (!response.ok || payload?.success === false) {
+    throw new ApiError(
+      payload?.message || `Request failed with status ${response.status}.`,
+      { status: response.status, errors: payload?.errors || null }
+    );
+  }
+  return payload.data;
+}
+
+const api = {
+  listCourses: () => request('GET', ''),
+  getCourse: (id) => request('GET', `/${encodeURIComponent(id)}`),
+  createCourse: (data) => request('POST', '', data),
+  updateCourse: (id, data) => request('PUT', `/${encodeURIComponent(id)}`, data),
+  deleteCourse: (id) => request('DELETE', `/${encodeURIComponent(id)}`)
+};
+
+/* ================================================================
+   4. STATE STORE
+   ================================================================ */
+const state = {
+  view: 'dashboard',
+  courses: [],
+  loading: false,
+  loadError: null,
+  filters: { search: '', category: '', level: '', status: '' },
+  editingId: null,
+  deletingId: null,
+  detailId: null
+};
+
+const listeners = new Set();
+function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+function setState(partial) {
+  Object.assign(state, partial);
+  for (const fn of listeners) fn(state);
+}
+
+/* ================================================================
+   5. CLIENT-SIDE VALIDATION (mirrors backend rules for UX;
+      server remains authoritative)
+   ================================================================ */
+const REQUIRED_STRINGS = ['title', 'description', 'instructor', 'category', 'duration'];
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+const STATUSES = ['Draft', 'Published', 'Archived'];
+
+function validateCourseForm(values) {
+  const errors = {};
+  for (const field of REQUIRED_STRINGS) {
+    if (typeof values[field] !== 'string' || values[field].trim() === '') {
+      errors[field] = `${field === 'title' ? 'Title' : field[0].toUpperCase() + field.slice(1)} is required.`;
+    }
+  }
+  if (!LEVELS.includes(values.level)) errors.level = 'Select a difficulty level.';
+  if (!STATUSES.includes(values.status)) errors.status = 'Select a status.';
+  if (values.price === '') {
+    errors.price = 'Price is required.';
+  } else {
+    const priceNum = Number(values.price);
+    if (!Number.isFinite(priceNum) || priceNum < 0) {
+      errors.price = 'Price must be a number greater than or equal to 0.';
+    }
+  }
+  return errors;
+}
+
+/* ================================================================
+   6. TOASTS
+   ================================================================ */
+function toast(message, type = 'success') {
+  const region = document.getElementById('toast-region');
+  const node = el('div', { class: `toast ${type}`, role: type === 'error' ? 'alert' : 'status' },
+    el('span', { text: message })
+  );
+  region.append(node);
+  setTimeout(() => {
+    node.style.opacity = '0';
+    node.style.transition = 'opacity .3s';
+    setTimeout(() => node.remove(), 320);
+  }, 4200);
+}
+
+/* ================================================================
+   7. FILTERING
+   ================================================================ */
+function filteredCourses() {
+  const { search, category, level, status } = state.filters;
+  const q = search.trim().toLowerCase();
+  return state.courses
+    .filter((c) => {
+      if (category && c.category !== category) return false;
+      if (level && c.level !== level) return false;
+      if (status && c.status !== status) return false;
+      if (!q) return true;
+      return [c.title, c.description, c.instructor, c.category]
+        .some((v) => typeof v === 'string' && v.toLowerCase().includes(q));
+    })
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+function uniqueCategories() {
+  return [...new Set(state.courses.map((c) => c.category).filter(Boolean))].sort();
+}
+
+/* ================================================================
+   8. RENDERERS
+   ================================================================ */
+const recentWrap = document.getElementById('recent-wrap');
+const coursesWrap = document.getElementById('courses-wrap');
+const tbodyRecent = document.getElementById('recent-tbody');
+const tbodyCourses = document.getElementById('courses-tbody');
+const recentState = document.getElementById('recent-state');
+const coursesState = document.getElementById('courses-state');
+const coursesErrorSlot = document.getElementById('courses-error-slot');
+const resultCount = document.getElementById('result-count');
+const statsEls = {
+  total: document.getElementById('stat-total'),
+  published: document.getElementById('stat-published'),
+  drafts: document.getElementById('stat-drafts'),
+  avg: document.getElementById('stat-avg-price')
+};
+
+function renderStats() {
+  const courses = state.courses;
+  statsEls.total.textContent = courses.length;
+  statsEls.published.textContent = courses.filter((c) => c.status === 'Published').length;
+  statsEls.drafts.textContent = courses.filter((c) => c.status === 'Draft').length;
+  const avg = courses.length
+    ? courses.reduce((sum, c) => sum + (Number(c.price) || 0), 0) / courses.length
+    : null;
+  statsEls.avg.textContent = avg === null ? '—' : money.format(avg);
+}
+
+function courseTitleCell(course, onView) {
+  const btn = el('button', {
+    class: 'course-title-btn',
+    type: 'button',
+    text: course.title,
+    'aria-label': `View details for ${course.title}`,
+    onclick: () => onView(course.id)
+  });
+  return el('td', {}, btn,
+    el('div', { class: 'course-sub', text: course.description.slice(0, 60) + (course.description.length > 60 ? '…' : '') })
+  );
+}
+
+function renderRecentCourses() {
+  tbodyRecent.replaceChildren();
+  recentState.replaceChildren();
+  recentWrap.setAttribute('aria-busy', String(state.loading));
+  const recent = [...state.courses]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 5);
+
+  if (state.loading) {
+    for (let i = 0; i < 3; i++) {
+      tbodyRecent.append(el('tr', { class: 'skeleton-row' },
+        ...Array.from({ length: 5 }, () => el('td', {}, el('div', { class: 'skeleton' })))));
+    }
+    return;
+  }
+  if (state.loadError) {
+    recentState.append(el('div', { class: 'state-block' },
+      el('div', { class: 'state-icon' }, icon('alert')),
+      el('h3', { text: 'Could not load courses' }),
+      el('p', { text: state.loadError }),
+      el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Retry', onclick: loadCourses })
+    ));
+    return;
+  }
+  if (recent.length === 0) {
+    recentState.append(el('div', { class: 'state-block' },
+      el('div', { class: 'state-icon' }, icon('book')),
+      el('h3', { text: 'No courses yet' }),
+      el('p', { text: 'Create your first course to get started.' }),
+      el('button', { class: 'btn btn-primary btn-sm', type: 'button', text: 'Add Course', onclick: openCreateModal })
+    ));
+    return;
+  }
+  for (const course of recent) {
+    tbodyRecent.append(el('tr', {},
+      courseTitleCell(course, openDetailModal),
+      el('td', { class: 'hide-sm', text: course.instructor }),
+      el('td', { class: 'hide-sm' }, badge(LEVEL_BADGE[course.level] || 'badge', course.level)),
+      el('td', { class: 'price', text: formatPrice(course.price) }),
+      el('td', {}, badge(STATUS_BADGE[course.status] || 'badge', course.status))
+    ));
+  }
+}
+
+function actionButtons(course) {
+  return el('div', { class: 'row-actions' },
+    el('button', {
+      class: 'btn-icon', type: 'button', 'aria-label': `Edit ${course.title}`,
+      title: 'Edit', onclick: () => openEditModal(course.id)
+    }, icon('edit')),
+    el('button', {
+      class: 'btn-icon danger', type: 'button', 'aria-label': `Delete ${course.title}`,
+      title: 'Delete', onclick: () => openDeleteModal(course.id)
+    }, icon('delete'))
+  );
+}
+
+function renderCoursesTable() {
+  tbodyCourses.replaceChildren();
+  coursesState.replaceChildren();
+  coursesErrorSlot.replaceChildren();
+  resultCount.textContent = '';
+  coursesWrap.setAttribute('aria-busy', String(state.loading));
+
+  if (state.loading) {
+    for (let i = 0; i < 5; i++) {
+      tbodyCourses.append(el('tr', { class: 'skeleton-row' },
+        ...Array.from({ length: 8 }, () => el('td', {}, el('div', { class: 'skeleton' })))));
+    }
+    return;
+  }
+  if (state.loadError) {
+    coursesErrorSlot.append(el('div', { class: 'error-banner', role: 'alert' },
+      el('span', { text: state.loadError }),
+      el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Retry', onclick: loadCourses })
+    ));
+    coursesState.append(el('div', { class: 'state-block' },
+      el('div', { class: 'state-icon' }, icon('alert')),
+      el('h3', { text: 'Unable to load courses' })
+    ));
+    return;
+  }
+
+  const rows = filteredCourses();
+  const hasFilters = Object.values(state.filters).some((v) => v !== '');
+
+  if (rows.length === 0) {
+    coursesState.append(el('div', { class: 'state-block' },
+      el('div', { class: 'state-icon' }, icon(hasFilters ? 'search' : 'book')),
+      el('h3', { text: hasFilters ? 'No courses match your filters' : 'No courses yet' }),
+      el('p', { text: hasFilters ? 'Try adjusting or clearing the filters.' : 'Create your first course to get started.' }),
+      hasFilters
+        ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Clear filters', onclick: clearFilters })
+        : el('button', { class: 'btn btn-primary btn-sm', type: 'button', text: 'Add Course', onclick: openCreateModal })
+    ));
+    resultCount.textContent = state.courses.length === 0 ? '' : '0 of ' + state.courses.length + ' courses';
+    return;
+  }
+
+  for (const course of rows) {
+    tbodyCourses.append(el('tr', {},
+      courseTitleCell(course, openDetailModal),
+      el('td', { class: 'hide-sm', text: course.instructor }),
+      el('td', { class: 'hide-sm', text: course.category }),
+      el('td', { class: 'hide-sm' }, badge(LEVEL_BADGE[course.level] || 'badge', course.level)),
+      el('td', { class: 'hide-sm', text: course.duration }),
+      el('td', { class: 'price', text: formatPrice(course.price) }),
+      el('td', {}, badge(STATUS_BADGE[course.status] || 'badge', course.status)),
+      el('td', {}, actionButtons(course))
+    ));
+  }
+  resultCount.textContent = `${rows.length} of ${state.courses.length} course${state.courses.length === 1 ? '' : 's'}`;
+}
+
+function renderCategoryOptions() {
+  const select = document.getElementById('filter-category');
+  const current = select.value;
+  const categories = uniqueCategories();
+  select.replaceChildren(el('option', { value: '', text: 'All categories' }));
+  for (const cat of categories) {
+    select.append(el('option', { value: cat, text: cat }));
+  }
+  if (categories.includes(current)) select.value = current;
+  else select.value = '';
+  state.filters.category = select.value;
+
+  // Also feed the form's category datalist.
+  const datalist = document.getElementById('category-suggestions');
+  datalist.replaceChildren(...categories.map((c) => el('option', { value: c })));
+}
+
+function renderAll() {
+  renderStats();
+  renderRecentCourses();
+  renderCoursesTable();
+  renderCategoryOptions();
+}
+
+/* ================================================================
+   9. VIEW SWITCHING
+   ================================================================ */
+function setView(view) {
+  state.view = view;
+  document.getElementById('view-dashboard').hidden = view !== 'dashboard';
+  document.getElementById('view-courses').hidden = view !== 'courses';
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    if (btn.dataset.view === view) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+  if (view === 'courses') renderCoursesTable();
+}
+
+/* ================================================================
+   10. MODALS — open/close, focus management, Escape
+   ================================================================ */
+let lastFocused = null;
+const openModals = [];
+
+function openModal(overlay) {
+  lastFocused = document.activeElement;
+  overlay.hidden = false;
+  openModals.push(overlay);
+  const focusable = overlay.querySelector('input, select, textarea, button');
+  if (focusable) focusable.focus();
+}
+function closeModal(overlay) {
+  overlay.hidden = true;
+  const idx = openModals.indexOf(overlay);
+  if (idx !== -1) openModals.splice(idx, 1);
+  if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
+}
+function closeTopModal() {
+  const top = openModals[openModals.length - 1];
+  if (top) closeModal(top);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeTopModal(); return; }
+  // Minimal focus trap: keep Tab inside the topmost modal.
+  const top = openModals[openModals.length - 1];
+  if (top && e.key === 'Tab') {
+    const focusables = [...top.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((n) => !n.disabled && n.offsetParent !== null);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+
+document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+  btn.addEventListener('click', () => closeModal(btn.closest('.modal-overlay')));
+});
+document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+  overlay.addEventListener('mousedown', (e) => {
+    if (e.target === overlay) closeModal(overlay);
+  });
+});
+
+/* ================================================================
+   11. COURSE FORM — create / edit
+   ================================================================ */
+const courseModal = document.getElementById('course-modal');
+const courseForm = document.getElementById('course-form');
+const courseModalTitle = document.getElementById('course-modal-title');
+const courseSubmitBtn = document.getElementById('course-submit');
+const FIELD_IDS = {
+  title: 'f-title', description: 'f-description', instructor: 'f-instructor',
+  category: 'f-category', level: 'f-level', duration: 'f-duration',
+  price: 'f-price', status: 'f-status'
+};
+
+function clearFieldErrors() {
+  for (const field of Object.keys(FIELD_IDS)) {
+    const errEl = document.getElementById(`err-${field}`);
+    if (errEl) errEl.textContent = '';
+    const input = document.getElementById(FIELD_IDS[field]);
+    if (input) input.removeAttribute('aria-invalid');
+  }
+}
+
+function showFieldError(field, message) {
+  const errEl = document.getElementById(`err-${field}`);
+  const input = document.getElementById(FIELD_IDS[field]);
+  if (errEl) errEl.textContent = message;
+  if (input) input.setAttribute('aria-invalid', 'true');
+}
+
+function readFormValues() {
+  return {
+    title: document.getElementById('f-title').value,
+    description: document.getElementById('f-description').value,
+    instructor: document.getElementById('f-instructor').value,
+    category: document.getElementById('f-category').value,
+    level: document.getElementById('f-level').value,
+    duration: document.getElementById('f-duration').value,
+    price: document.getElementById('f-price').value.trim(),
+    status: document.getElementById('f-status').value
+  };
+}
+
+function populateForm(course) {
+  document.getElementById('f-title').value = course?.title ?? '';
+  document.getElementById('f-description').value = course?.description ?? '';
+  document.getElementById('f-instructor').value = course?.instructor ?? '';
+  document.getElementById('f-category').value = course?.category ?? '';
+  document.getElementById('f-level').value = course?.level ?? '';
+  document.getElementById('f-duration').value = course?.duration ?? '';
+  document.getElementById('f-price').value = course?.price ?? '';
+  document.getElementById('f-status').value = course?.status ?? '';
+}
+
+function openCreateModal() {
+  state.editingId = null;
+  courseModalTitle.textContent = 'Add Course';
+  courseSubmitBtn.textContent = 'Create Course';
+  populateForm(null);
+  clearFieldErrors();
+  openModal(courseModal);
+  document.getElementById('f-title').focus();
+}
+
+async function openEditModal(id) {
+  try {
+    const course = await api.getCourse(id);
+    state.editingId = id;
+    courseModalTitle.textContent = 'Edit Course';
+    courseSubmitBtn.textContent = 'Save Changes';
+    populateForm(course);
+    clearFieldErrors();
+    openModal(courseModal);
+    document.getElementById('f-title').focus();
+  } catch (err) {
+    toast(err.message || 'Could not load the course for editing.', 'error');
+  }
+}
+
+// Clear a field's error as soon as the user edits it.
+for (const field of Object.keys(FIELD_IDS)) {
+  document.getElementById(FIELD_IDS[field]).addEventListener('input', () => {
+    const errEl = document.getElementById(`err-${field}`);
+    if (errEl && errEl.textContent) {
+      errEl.textContent = '';
+      document.getElementById(FIELD_IDS[field]).removeAttribute('aria-invalid');
+    }
+  });
+}
+
+courseForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearFieldErrors();
+
+  const values = readFormValues();
+  const localErrors = validateCourseForm(values);
+  if (Object.keys(localErrors).length > 0) {
+    for (const [field, msg] of Object.entries(localErrors)) showFieldError(field, msg);
+    const firstInvalid = Object.keys(localErrors)[0];
+    document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+    return;
+  }
+
+  // Strip to exactly the editable fields the API accepts.
+  const payload = {
+    title: values.title.trim(),
+    description: values.description.trim(),
+    instructor: values.instructor.trim(),
+    category: values.category.trim(),
+    level: values.level,
+    duration: values.duration.trim(),
+    price: Number(values.price),
+    status: values.status
+  };
+
+  courseSubmitBtn.disabled = true;
+  courseSubmitBtn.textContent = 'Saving…';
+  try {
+    if (state.editingId) {
+      await api.updateCourse(state.editingId, payload);
+      toast('Course updated successfully.');
+    } else {
+      await api.createCourse(payload);
+      toast('Course created successfully.');
+    }
+    closeModal(courseModal);
+    await loadCourses();
+    if (state.view === 'dashboard') renderStats();
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 400 && Array.isArray(err.errors)) {
+      let firstField = null;
+      for (const fe of err.errors) {
+        if (FIELD_IDS[fe.field] && !firstField) firstField = fe.field;
+        if (FIELD_IDS[fe.field]) showFieldError(fe.field, fe.message);
+      }
+      if (firstField) document.getElementById(FIELD_IDS[firstField])?.focus();
+      else toast(err.message, 'error');
+    } else if (err instanceof ApiError && err.status === 404) {
+      toast('This course no longer exists. The list has been refreshed.', 'error');
+      closeModal(courseModal);
+      await loadCourses();
+    } else {
+      toast(err.message || 'Something went wrong. Please try again.', 'error');
+    }
+  } finally {
+    courseSubmitBtn.disabled = false;
+    courseSubmitBtn.textContent = state.editingId ? 'Save Changes' : 'Create Course';
+  }
+});
+
+/* ================================================================
+   12. DETAIL MODAL
+   ================================================================ */
+const detailModal = document.getElementById('detail-modal');
+const detailList = document.getElementById('detail-list');
+const detailEditBtn = document.getElementById('detail-edit-btn');
+
+function openDetailModal(id) {
+  const course = state.courses.find((c) => c.id === id);
+  if (!course) return;
+  state.detailId = id;
+  detailList.replaceChildren(
+    detailRow('Title', course.title),
+    detailRow('Description', course.description),
+    detailRow('Instructor', course.instructor),
+    detailRow('Category', course.category),
+    detailRow('Level', course.level),
+    detailRow('Duration', course.duration),
+    detailRow('Price', formatPrice(course.price)),
+    detailRow('Status', course.status),
+    detailRow('Created', formatDate(course.createdAt)),
+    detailRow('Updated', formatDate(course.updatedAt))
+  );
+  detailEditBtn.onclick = () => { closeModal(detailModal); openEditModal(id); };
+  openModal(detailModal);
+}
+
+function detailRow(term, value) {
+  return el('div', { class: 'detail-row' },
+    el('dt', { text: term }),
+    el('dd', { text: String(value ?? '—') })
+  );
+}
+
+/* ================================================================
+   13. DELETE FLOW
+   ================================================================ */
+const deleteModal = document.getElementById('delete-modal');
+const deleteMessage = document.getElementById('delete-message');
+const deleteConfirmBtn = document.getElementById('delete-confirm-btn');
+
+function openDeleteModal(id) {
+  const course = state.courses.find((c) => c.id === id);
+  if (!course) return;
+  state.deletingId = id;
+  deleteMessage.textContent = `Are you sure you want to delete "${course.title}"? This action cannot be undone.`;
+  deleteConfirmBtn.disabled = false;
+  deleteConfirmBtn.textContent = 'Delete';
+  openModal(deleteModal);
+}
+
+deleteConfirmBtn.addEventListener('click', async () => {
+  if (!state.deletingId) return;
+  const id = state.deletingId;
+  deleteConfirmBtn.disabled = true;
+  deleteConfirmBtn.textContent = 'Deleting…';
+  try {
+    await api.deleteCourse(id);
+    toast('Course deleted.');
+    closeModal(deleteModal);
+    await loadCourses();
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      toast('Course was already deleted. List refreshed.', 'error');
+      closeModal(deleteModal);
+      await loadCourses();
+    } else {
+      toast(err.message || 'Could not delete the course. Please try again.', 'error');
+      deleteConfirmBtn.disabled = false;
+      deleteConfirmBtn.textContent = 'Delete';
+    }
+  }
+});
+
+/* ================================================================
+   14. DATA LOADING
+   ================================================================ */
+async function loadCourses() {
+  setState({ loading: true, loadError: null });
+  renderAll();
+  try {
+    const courses = await api.listCourses();
+    setState({ courses: Array.isArray(courses) ? courses : [], loading: false, loadError: null });
+  } catch (err) {
+    setState({
+      loading: false,
+      loadError: err instanceof ApiError ? err.message : 'Unexpected error loading courses.'
+    });
+  }
+  renderAll();
+}
+
+/* ================================================================
+   15. EVENT WIRING
+   ================================================================ */
+document.getElementById('btn-add-course').addEventListener('click', openCreateModal);
+document.getElementById('btn-view-all').addEventListener('click', () => setView('courses'));
+document.querySelectorAll('.nav-btn').forEach((btn) => {
+  btn.addEventListener('click', () => setView(btn.dataset.view));
+});
+
+const filterSearch = document.getElementById('filter-search');
+const filterCategory = document.getElementById('filter-category');
+const filterLevel = document.getElementById('filter-level');
+const filterStatus = document.getElementById('filter-status');
+
+let searchDebounce = null;
+filterSearch.addEventListener('input', () => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    state.filters.search = filterSearch.value;
+    renderCoursesTable();
+  }, 200);
+});
+filterCategory.addEventListener('change', () => { state.filters.category = filterCategory.value; renderCoursesTable(); });
+filterLevel.addEventListener('change', () => { state.filters.level = filterLevel.value; renderCoursesTable(); });
+filterStatus.addEventListener('change', () => { state.filters.status = filterStatus.value; renderCoursesTable(); });
+
+function clearFilters() {
+  state.filters = { search: '', category: '', level: '', status: '' };
+  filterSearch.value = '';
+  filterCategory.value = '';
+  filterLevel.value = '';
+  filterStatus.value = '';
+  renderCoursesTable();
+}
+document.getElementById('btn-clear-filters').addEventListener('click', clearFilters);
+
+/* ================================================================
+   16. INIT
+   ================================================================ */
+loadCourses();
+</script>
+</body>
+</html>
